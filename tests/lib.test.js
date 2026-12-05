@@ -28,6 +28,9 @@ eq('non-token: VIP 1.8 + streak 3 + solo 1.09', M.nonTokenDiscountPct({ vipPct: 
 eq('non-token capped at 30', M.nonTokenDiscountPct({ vipPct: 25, clickStreak: true, soloPct: 10 }, cfg), 30);
 eq('total 20 + 5.89', M.totalDiscountPct(20, 5.89, cfg), 25.89);
 eq('total capped', M.totalDiscountPct(20, 15, cfg), 30);
+// GoMining's reward protection switches a miner off before it mines at a loss: never negative.
+eq('net mining floored at 0 when fees > reward', M.netMiningUsdPerDay({ th: 10, btcPerTH: 1e-7, btcPrice: 50000, feesUsd: 5, totalDiscPct: 0 }, cfg), 0);
+eq('farmToday mining never negative at BTC $10k', M.farmToday({ th: 100, wth: 15, lockedGmt: 0, coverageGmt: 0, aprPct: 0, btcPrice: 10000, gmtPrice: 0.3, satsPerTH: M.satsPerTHDay(150e12, cfg) }, cfg).mining, 0);
 eq('VIP 0 TH', M.vipTier(0, 0, cfg).n, 'Bronze I');
 eq('VIP 100 TH', M.vipTier(100, 0, cfg).n, 'Gold I');
 eq('VIP by GMT (2000 veGMT)', M.vipTier(1, 2000, cfg).n, 'Gold II');  // GMT path lifts it higher than TH
