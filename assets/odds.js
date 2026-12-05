@@ -86,8 +86,8 @@
           const price=Math.pow(10,cen[w]+d);
           if(rec)all[p*W+w]=price;
           const rew=Math.max(dbt*sub[w]*dm[w],rewardFloorBTC(price));
-          const after=(rew*P.th1-fees(P.th1,P.w1,price).t*(1-P.d1/100))*(1-CONVERSION_FEE);
-          const before=(rew*P.th0-fees(P.th0,P.w0,price).t*(1-P.d0/100))*(1-CONVERSION_FEE);
+          const after=Math.max(0,rew*P.th1-fees(P.th1,P.w1,price).t*(1-P.d1/100))*(1-CONVERSION_FEE);   // floored: auto shut-off
+          const before=Math.max(0,rew*P.th0-fees(P.th0,P.w0,price).t*(1-P.d0/100))*(1-CONVERSION_FEE);
           const addBTC=(after-before)*7;
           const usd=addBTC*price+stk[w]*gRatio*price;
           btc+=addBTC;cum+=usd;if(w<4)first+=usd;
@@ -220,7 +220,7 @@
           const s=S_[k], fe=fees(s.th,s.w,price), feeUSDday=fe.t*price*(1-nonTok/100);
           const cov=feeUSDday>0?(s.gl+s.gw)*g/feeUSDday:Infinity;
           const tok=i.payG?(cov<18?0:Math.min(20,Math.floor(cov/18))):0, D=Math.min(30,nonTok+tok);
-          inc[k]+=((rew*s.th-fe.t*(1-D/100))*(1-CONVERSION_FEE)*price+s.gl*aprW[w]*g/7)*7;
+          inc[k]+=(Math.max(0,rew*s.th-fe.t*(1-D/100))*(1-CONVERSION_FEE)*price+s.gl*aprW[w]*g/7)*7;
         }
       }
       let best=-Infinity,bk=0;
