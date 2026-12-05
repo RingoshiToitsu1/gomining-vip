@@ -718,7 +718,7 @@ function projectedMonthlyFor(i,m,bp,gp,dbt){
     // price the efficiency-inclusive total (finTH) and value the greedy's free weekly growth.
     const ep=computeEffPlan(effStateFrom(i,a,gp,bp));
     const projTH=(ep&&ep.finTH>0)?ep.finTH:a.nt, projWth=(ep&&ep.finWth>0)?ep.finWth:a.bwth;
-    mineMo=(dbt*projTH-fees(projTH,projWth,bp).t*(1-a.td2/100))*(1-CONVERSION_FEE)*bp*DAYS_PER_MONTH;   // incl. 2% BTC→GMT fee
+    mineMo=Math.max(0,dbt*projTH-fees(projTH,projWth,bp).t*(1-a.td2/100))*(1-CONVERSION_FEE)*bp*DAYS_PER_MONTH;   // incl. 2% BTC→GMT fee; floored at 0 (auto shut-off)
     locked=a.newLocked;refInitTH=a.ref?a.ref.at:0;
     gTHf=(ep&&ep.gTHf>0)?ep.gTHf:(a.greedyTot||0);gWf=(ep&&ep.gWthf>0)?ep.gWthf:(a.gwthAfter||15);
   }else{
@@ -3279,7 +3279,9 @@ function calc(i){
     tok=Math.max(0,totD-nonTokD);
     ovr=true;
   }
-  const dfees=f.t*(1-totD/100),net=(gross-dfees)*(1-CONVERSION_FEE),save=f.t*(totD/100);
+  // Floored at 0: GoMining's reward protection switches a miner off before it can mine at a
+  // loss, so mining income can be zero but never negative.
+  const dfees=f.t*(1-totD/100),net=Math.max(0,gross-dfees)*(1-CONVERSION_FEE),save=f.t*(totD/100);
   const wkGMT=(i.gl*i.apr/100)/52;
   return{dbt,gross,f,vip,nxt,vd,cb,tok,totD,dfees,net,save,eTok,wkGMT,bp,gp,ovr,bwth,totTH,earnTH,offTH,offWth,gth,gwth,vipTH,feesGMT,nonTokD,cov}
 }
@@ -4491,7 +4493,8 @@ function renderPlanner(i,m){
   const cap=totalValue;
 
   const gr=dbt*nt;
-  const df=newF.t*(1-td2/100),net=gr-df,mo=net*bp*DAYS_PER_MONTH;
+  const df=newF.t*(1-td2/100),net=Math.max(0,gr-df),   // floored at 0: auto shut-off, never a loss
+        mo=net*bp*DAYS_PER_MONTH;
 
   // --- Display ---
   let ah='';
@@ -4582,7 +4585,7 @@ function renderPlanner(i,m){
   const projWth=(_ep&&_ep.finWth>0)?_ep.finWth:bwth;
   // Mining monthly for THAT total (same formula as the solver's `mo`, but on the efficiency-
   // inclusive TH/efficiency) so the "Projected monthly" headline matches the projection table.
-  const projMoMining=(dbt*projTH-fees(projTH,projWth,bp).t*(1-td2/100))*(1-CONVERSION_FEE)*bp*DAYS_PER_MONTH;   // incl. 2% BTC→GMT fee, like calc() and the After-Investment card
+  const projMoMining=Math.max(0,dbt*projTH-fees(projTH,projWth,bp).t*(1-td2/100))*(1-CONVERSION_FEE)*bp*DAYS_PER_MONTH;   // floored at 0: auto shut-off   // incl. 2% BTC→GMT fee, like calc() and the After-Investment card
 
   // Path to 20%
   ah+=`<div class="sub-title">Path to 20% token discount</div>`;
