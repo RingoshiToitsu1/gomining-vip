@@ -3237,6 +3237,17 @@ function rewardFloorBTC(price){return price>0?(ELEC_USD_PER_W_DAY*MINER_FLOOR_WT
 // Halving years that fall within [now, now+days] — for projection notes.
 function halvingsInWindow(days){const end=Date.now()+days*86400000;return HALVING_DATES.filter(h=>h>=Date.now()&&h<=end).map(h=>new Date(h).getUTCFullYear());}
 
+// The active (not paused) per-miner rows from the fleet editor, but ONLY when they are what
+// this calc is pricing: their TH must add up to the earning TH (the fleet rounds to 0.01).
+// Planner scenarios call calc() with hypothetical TH, so they never match and keep the blend.
+function fleetRowsFor(earnTH){
+  const all=window.GMTFleetRows;
+  if(!Array.isArray(all)||!all.length)return null;
+  const rows=all.filter(r=>!r.off&&r.th>0);
+  if(rows.length<2)return null;   // one miner: per-miner and blended are the same thing
+  const sum=rows.reduce((s,r)=>s+r.th,0);
+  return Math.abs(sum-earnTH)<=0.01*rows.length+1e-6?rows:null;
+}
 function calc(i){
   const bp=S.btcPrice,gp=S.gmtPrice,dbt=dailyBTCperTH();
   // Greedy Machine TH earns rewards + pays fees. It counts toward the VIP tier
@@ -3280,8 +3291,15 @@ function calc(i){
     ovr=true;
   }
   // Floored at 0: GoMining's reward protection switches a miner off before it can mine at a
-  // loss, so mining income can be zero but never negative.
-  const dfees=f.t*(1-totD/100),net=Math.max(0,gross-dfees)*(1-CONVERSION_FEE),save=f.t*(totD/100);
+  // loss, so mining income can be zero but never negative. It does this PER MINER, so when the
+  // fleet is entered miner by miner each one is netted on its own efficiency and floored on its
+  // own — a profitable 12 W miner keeps its profit instead of being averaged away by a 15 W
+  // miner that's underwater. Without a matching fleet, fall back to the whole-farm blend.
+  const dfees=f.t*(1-totD/100),save=f.t*(totD/100);
+  const rows=fleetRowsFor(earnTH);
+  const net=(rows
+    ?rows.reduce((s,r)=>s+Math.max(0,dbt*r.th-fees(r.th,r.wth,bp).t*(1-totD/100)),0)
+    :Math.max(0,gross-dfees))*(1-CONVERSION_FEE);
   const wkGMT=(i.gl*i.apr/100)/52;
   return{dbt,gross,f,vip,nxt,vd,cb,tok,totD,dfees,net,save,eTok,wkGMT,bp,gp,ovr,bwth,totTH,earnTH,offTH,offWth,gth,gwth,vipTH,feesGMT,nonTokD,cov}
 }

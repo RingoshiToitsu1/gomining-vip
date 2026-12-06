@@ -92,6 +92,25 @@ eq('farmToday staking $/mo', Math.round(f.staking * M.DAYS_PER_MONTH * 100) / 10
     eq(`total discount vs calc() ${th} TH @ ${wth} W, ${gl}+${gw} GMT`, c.totD, lib.totD, 1e-9);
     eq(`net mining vs calc() ${th} TH @ ${wth} W, ${gl}+${gw} GMT`, c.net * 84000, lib.mining, 1e-6);
   }
+
+  // Per-miner floor: GoMining shuts off each losing miner on its own, so a fleet entered miner by
+  // miner nets each one separately. 50 TH @ 12 W + 50 TH @ 25 W, priced so reward is $0.028/TH/day:
+  // the 12 W miner clears its fee, the 25 W one (and the 18.5 W average) does not.
+  {
+    const sats = Math.round(M.satsPerTHDay(113e12, cfg)), bp = 0.028 / (sats * 1e-8);   // console rounds to whole sats
+    app(`S.btcPrice=${bp};S.gmtPrice=0.28;S.satsPerTHDay=${sats};`);
+    const set = (id, v) => { const e = el(id); if (typeof v === 'boolean') e.checked = v; else e.value = String(v); };
+    Object.entries({ inTH: 100, inWTH: 18.5, inGMTLocked: 0, inGMTWallet: 0, inLockAPR: 18.87, inClickStreak: true, inPayGMT: true, inMiningMode: cfg.rates.soloMiningDiscountPct, inCapital: 0, inGreedyTH: 0, inInactiveTH: 0 }).forEach(([k, v]) => set(k, v));
+    app('window.GMTFleetRows=null');
+    eq('blended 18.5 W farm floors to $0', app('calc(inp()).net'), 0);
+    app('window.GMTFleetRows=[{th:50,wth:12,off:false},{th:50,wth:25,off:false}]');
+    const c = app('calc(inp())');
+    const want = Math.max(0, 0.028 * 50 - M.feeUsdPerThDay(12, cfg) * 50 * (1 - c.totD / 100)) * (1 - cfg.fees.btcToGmtConversion);
+    eq('per-miner: 12 W miner keeps its profit', c.net * bp, want, 1e-9);
+    eq('per-miner: profit is positive', c.net > 0, true);
+    eq('planner scenario (TH ≠ fleet) keeps the blend', app('calc(Object.assign(inp(),{th:200})).net'), 0);
+    app('window.GMTFleetRows=null');
+  }
 }
 
 console.log(`lib tests: ${pass} passed, ${fail} failed`);
