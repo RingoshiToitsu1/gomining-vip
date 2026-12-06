@@ -515,3 +515,14 @@ html{font-size:16px!important}                         /* app.css scaled the con
 
 /* a difficulty-driven reward drop inside a note stays red (the note otherwise sets bold text white) */
 .warn strong[style*="--color-error"],.warn b[style*="--color-error"]{color:var(--color-error)!important}
+
+/* Strip jumping (owner report 2026-12-06): "Updated 9s ago" -> "10s ago" added one character, the status line
+   (which only just fit) wrapped the balances onto a second row, and "1m ago" brought them back up. Give the
+   timestamp a fixed width so the strip never changes width as it ticks, and a little slack on laptop widths
+   so that fixed width still fits on one row. */
+.subbar #updatedChip .val{display:inline-block!important;min-width:7ch;font-variant-numeric:tabular-nums}
+@media (min-width:768px) and (max-width:1439px){
+  .subbar{column-gap:var(--space-3)!important}
+  .subbar .live-chip{padding-left:var(--space-3)!important;padding-right:var(--space-3)!important}
+  .subbar .live-bar > .live-chip:first-child,.subbar .quick-bar > .live-chip:first-child{padding-left:0!important}
+}
